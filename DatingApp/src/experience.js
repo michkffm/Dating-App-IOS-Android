@@ -10,27 +10,47 @@ const Context = createContext(null);
 
 export function DemoProvider({ children }) {
   const [state, setState] = useState(empty);
+  const committed = React.useRef(state);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
     let current = true;
     AsyncStorage.getItem(KEY).then((raw) => {
-      if (current) setState(parseState(raw));
+      if (current) {
+        committed.current = parseState(raw);
+        setState(committed.current);
+        setNotice("");
+        setReady(true);
+      }
     }).catch(() => {
-      if (current) setNotice("Der lokale Speicher ist nicht lesbar.");
-    }).finally(() => {
-      if (current) setReady(true);
+      if (current) {
+        setNotice("Der lokale Speicher ist nicht lesbar.");
+        setLoadFailed(true);
+      }
     });
     return () => { current = false; };
-  }, []);
+  }, [loadAttempt]);
+  function retryLoad() {
+    if (!loadFailed) return;
+    setLoadFailed(false);
+    setNotice("");
+    setLoadAttempt(attempt => attempt + 1);
+  }
   const busy = React.useRef(false);
   async function save(update, reset = false) {
     if (!ready || busy.current) return false;
     busy.current = true;
     try {
-      const next = update(state);
+      // React may defer rendering a successful write. Use the latest committed
+      // storage state so a second callback cannot overwrite it with an old render.
+      const previous = committed.current;
+      const next = update(previous);
+      if (!reset && next === previous) return false;
       if (reset) await AsyncStorage.removeItem(KEY);
       else await AsyncStorage.setItem(KEY, JSON.stringify({ ...next, version: 1 }));
+      committed.current = next;
       setState(next);
       setNotice("");
       return true;
@@ -42,7 +62,7 @@ export function DemoProvider({ children }) {
     }
   }
   return (
-    <Context.Provider value={{ state, ready, notice, save }}>
+    <Context.Provider value={{ state, ready, notice, save, loadFailed, retryLoad }}>
       {children}
     </Context.Provider>
   );
@@ -50,13 +70,13 @@ export function DemoProvider({ children }) {
 export const useDemo = () => useContext(Context);
 
 export function Screen({ children, contentStyle, screenStyle }) {
-  const { ready, notice } = useDemo();
+  const { ready, notice, loadFailed, retryLoad } = useDemo();
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} style={[styles.screen, screenStyle]}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.outer}>
         <View style={[styles.content, contentStyle]}>
           {notice ? <Text accessibilityRole="alert" style={styles.alert}>{notice}</Text> : null}
-          {ready ? children : <ActivityIndicator color={colors.purple} accessibilityLabel="Lade Demo" />}
+          {ready ? children : loadFailed ? <Button label="Erneut laden" onPress={retryLoad} /> : <ActivityIndicator color={colors.purple} accessibilityLabel="Lade Demo" />}
         </View>
       </ScrollView>
     </SafeAreaView>

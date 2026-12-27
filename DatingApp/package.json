@@ -7,6 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "ios:simulator": "expo run:ios --configuration Release --no-bundler",
+    "ios:simulator:demo": "node scripts/demo-simulator.cjs",
     "web": "expo start --web",
     "test": "node --test test/*.test.cjs",
     "build:web": "expo export --platform web"

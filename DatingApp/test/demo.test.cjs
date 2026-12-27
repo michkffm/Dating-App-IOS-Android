@@ -10,6 +10,14 @@ test("storage only restores a bounded nickname and recognized decisions", () => 
     { nickname: "Wave", decisions: { gina: "like" } });
   assert.equal(nickname("X".repeat(100)).length, 24);
 });
+test("the nickname limit never leaves half an emoji in the stored demo name", () => {
+  const name = "X".repeat(23);
+  assert.equal(nickname(name + "🏔️"), name);
+  assert.equal(nickname("X".repeat(22) + "🙂"), "X".repeat(22) + "🙂");
+  assert.equal(nickname("Álvaro 🙂"), "Álvaro 🙂");
+  assert.equal(nickname("A\uD83DB\uDE42"), "AB");
+  assert.equal(parseState(JSON.stringify({version: 1, nickname: name + "\uD83D"})).nickname, name);
+});
 test("choices advance without duplicate writes or unknown profiles", () => {
   const initial = empty();
   assert.equal(decide(initial, "unknown", "like"), initial);

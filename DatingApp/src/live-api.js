@@ -69,6 +69,8 @@ export async function api(path, { method = "GET", data, raw, type, token, signal
 }
 
 export function photoSource(path, token) {
+  // Image rendering bypasses api(), so honor the same demo opt-in here.
+  if (!LIVE_ENABLED) return null;
   const origin = apiOrigin();
   if (origin === null || typeof path !== "string" || !/^\/api\/photos\/[A-Za-z0-9_-]+$/.test(path)) return null;
   return { uri: origin + path, ...(web ? {} : { headers: transportHeaders(false, token) }) };

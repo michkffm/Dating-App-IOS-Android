@@ -5,7 +5,10 @@ const profiles = Object.freeze([
 ]);
 const known = new Set(profiles.map(({ id }) => id));
 const empty = () => ({ nickname: "", decisions: {} });
-const nickname = (value) => typeof value === "string" ? value.trim().slice(0, 24) : "";
+// Keep the input's 24 UTF-16-unit limit without storing a partial character.
+const nickname = (value) => typeof value === "string"
+  ? value.trim().slice(0, 24).replace(/[\uD800-\uDFFF]/gu, "")
+  : "";
 
 function parseState(raw) {
   try {

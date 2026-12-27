@@ -10,11 +10,14 @@ Im Repository-Hauptordner:
 ```sh
 cd DatingApp
 npm ci
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun simctl list devices booted
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
-  npm run ios:simulator -- --device "iPhone 18 Pro"
+  npm run ios:simulator:demo -- "SIMULATOR-UUID"
 ```
 
-Ersetzen Sie den Gerätenamen bei Bedarf durch den Namen oder die Geräte-ID Ihres **Simulators**. Wenn Xcode woanders liegt, passen Sie den Pfad an. Der Befehl erzeugt das Xcode-Projekt bei Bedarf, erstellt eine App mit eingebettetem JavaScript und startet sie ohne separaten Metro-Server. Für diesen Simulatorlauf ist kein Apple-Zertifikat nötig. Das ist keine App-Store-Datei. Für den echten Webdienst statt der lokalen Ansicht können Sie optional `EXPO_PUBLIC_LIVE_ENABLED=true` und `EXPO_PUBLIC_API_ORIGIN=https://heartpulse.onrender.com` in Ihrer nicht eingecheckten `DatingApp/.env.local` setzen und erneut bauen.
+Ersetzen Sie `SIMULATOR-UUID` durch die angezeigte ID des gestarteten iPhone-Simulators. Der Demo-Befehl prüft diese ID vor dem Build, übergibt nur diese ID an Expo und deaktiviert die Live-API-Konfiguration aus der Shell oder aus Expos .env-Dateien. Er erstellt eine Release-App mit eingebettetem JavaScript, ohne Metro-Server. Die App ist nicht für den App Store bestimmt. Mit `--no-install` überspringt Expo die Installation von Abhängigkeiten. Die Abhängigkeiten müssen bereits vorliegen. Das allein garantiert keinen netzwerkfreien nativen Build.
+
+Der bisherige Befehl `npm run ios:simulator -- --device "<Simulator-ID>"` bleibt für bewusst konfigurierte Builds erhalten. Nur dafür können Sie die Live-Optionen in der nicht eingecheckten `DatingApp/.env.local` setzen. Testen Sie die lokale Demo mit dem eigenen Demo-Befehl.
 
 Für den Start über die Xcode-Oberfläche öffnen Sie danach `DatingApp/ios/HeartPulse.xcworkspace`, wählen den iPhone-Simulator und verwenden unter **Product → Scheme → Edit Scheme → Run** die Build-Konfiguration **Release**. Für **Debug** starten Sie zuvor Metro mit `npx expo start --localhost` aus `DatingApp`. Andernfalls kann die App das JavaScript-Bundle nicht laden.
 
@@ -28,10 +31,13 @@ From the repository root:
 ```sh
 cd DatingApp
 npm ci
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun simctl list devices booted
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
-  npm run ios:simulator -- --device "iPhone 18 Pro"
+  npm run ios:simulator:demo -- "SIMULATOR-UUID"
 ```
 
-Replace the device name with the name or device ID of your **simulator** if needed. Adjust the Xcode path if you installed it elsewhere. The command generates the Xcode project when needed and runs an app with bundled JavaScript, with no separate Metro server. No Apple certificate is needed for this simulator run. This is not an App Store build. To use the live service instead of the local experience, optionally set `EXPO_PUBLIC_LIVE_ENABLED=true` and `EXPO_PUBLIC_API_ORIGIN=https://heartpulse.onrender.com` in your untracked `DatingApp/.env.local`, then rebuild.
+Replace `SIMULATOR-UUID` with the ID shown for the booted iPhone simulator. The demo command checks that ID before building, passes only that ID to Expo, and disables live API configuration from the shell or Expo's .env files. It produces a Release app with bundled JavaScript and no Metro server. This is not an App Store build. The demo command passes `--no-install` to skip Expo dependency installation. Prepare dependencies beforehand; this flag does not guarantee that the native build runs without network access.
+
+The existing `npm run ios:simulator -- --device "<simulator ID>"` command remains available for explicitly configured builds. Use the untracked `DatingApp/.env.local` for live options only with that command. Use the dedicated demo command to test the local experience.
 
 To run from the Xcode UI, open `DatingApp/ios/HeartPulse.xcworkspace`, select the iPhone simulator, and set **Product → Scheme → Edit Scheme → Run** to **Release**. To use **Debug**, start Metro first with `npx expo start --localhost` from `DatingApp`, or the app cannot load its JavaScript bundle.
